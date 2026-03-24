@@ -1,0 +1,132 @@
+V<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Analog Isaac Horror</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { 
+            border: 2px solid #333; 
+            background-color: #050505;
+            image-rendering: pixelated; /* Mantém o clima retrô */
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = 800;
+    canvas.height = 600;
+
+    // Carregar a imagem do Isaac
+    const isaacImg = new Image();
+    isaacImg.src = 'https://media.tenor.com/1Ft6Q-iDkV8AAAAj/the-binding-of-isaac.gif';
+
+    const player = {
+        x: 400, y: 300, size: 50, speed: 4
+    };
+
+    const bullets = [];
+    const keys = {};
+
+    window.addEventListener('keydown', e => keys[e.code] = true);
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    function update() {
+        // Movimento
+        if (keys['KeyW']) player.y -= player.speed;
+        if (keys['KeyS']) player.y += player.speed;
+        if (keys['KeyA']) player.x -= player.speed;
+        if (keys['KeyD']) player.x += player.speed;
+
+        // Tiros (Setas)
+        if (keys['ArrowUp']) shoot(0, -7);
+        if (keys['ArrowDown']) shoot(0, 7);
+        if (keys['ArrowLeft']) shoot(-7, 0);
+        if (keys['ArrowRight']) shoot(7, 0);
+
+        // Atualizar balas
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            bullets[i].x += bullets[i].vx;
+            bullets[i].y += bullets[i].vy;
+            if (bullets[i].x < 0 || bullets[i].x > canvas.width || bullets[i].y < 0 || bullets[i].y > canvas.height) {
+                bullets.splice(i, 1);
+            }
+        }
+    }
+
+    let lastShot = 0;
+    function shoot(vx, vy) {
+        if (Date.now() - lastShot > 250) {
+            bullets.push({ x: player.x, y: player.y, vx, vy });
+            lastShot = Date.now();
+        }
+    }
+
+    function draw() {
+        // Limpar tela com rastro (Motion Blur de fita velha)
+        ctx.fillStyle = "rgba(10, 10, 10, 0.3)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // --- Desenhar o Isaac ---
+        ctx.save();
+        
+        // Efeito Analog Horror no Personagem
+        // Deixa ele pálido e com cara de gravação antiga
+        ctx.filter = "grayscale(100%) contrast(200%) brightness(0.8)";
+        
+        let shakeX = (Math.random() - 0.5) * 4;
+        let glitchW = (Math.random() > 0.97) ? 80 : 50; // Glitch de esticar a imagem
+
+        if (isaacImg.complete) {
+            ctx.drawImage(isaacImg, player.x - glitchW/2 + shakeX, player.y - 25, glitchW, 50);
+        }
+        ctx.restore();
+
+        // --- Desenhar Tiros (Lágrimas Pretas) ---
+        ctx.fillStyle = "black";
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = "red";
+        bullets.forEach(b => {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+
+        // --- Efeitos Globais de VHS ---
+        
+        // 1. Ruído/Estática
+        for (let i = 0; i < 400; i++) {
+            ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.03})`;
+            ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 1, 1);
+        }
+
+        // 2. Scanlines
+        ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+        for (let i = 0; i < canvas.height; i += 3) {
+            ctx.fillRect(0, i, canvas.width, 1);
+        }
+
+        // 3. Flash de interferência aleatório
+        if (Math.random() > 0.99) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+            ctx.fillRect(0, Math.random() * canvas.height, canvas.width, 20);
+        }
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+</body>
+</html>
